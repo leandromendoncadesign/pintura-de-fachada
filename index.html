@@ -56,7 +56,7 @@
   .stage{position:relative;background:#0e120f;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:18px 18px;min-height:300px;overflow:hidden;max-width:100%}
   .stage canvas{display:block;width:100%;height:auto}
   #displayCanvas{touch-action:none;cursor:none}
-  #compareCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+  #compareCanvas{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none;display:none}
   .compare-line{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);display:none;pointer-events:none}
   .compare-line::after{content:"ANTES";position:absolute;top:10px;right:8px;background:#111;color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 7px;border-radius:6px}
   .brush-cursor{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.25);border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%);z-index:5}
@@ -134,6 +134,13 @@
   .ai-head h3{margin:0}
   .ai-badge{background:var(--accent);color:#fff;font-size:11px;font-weight:900;letter-spacing:.1em;padding:4px 8px;border-radius:7px}
   .ai-color-row{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:8px 10px;margin-bottom:12px;font-size:13.5px}
+  .ai-target-label{font-size:12px;font-weight:800;letter-spacing:.09em;color:#9dbcae;margin:2px 0 7px}
+  .ai-target-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .ai-target{flex:1;min-width:90px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#eef6f2;border-radius:10px;padding:10px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:42px}
+  .ai-target[aria-pressed="true"]{background:#fff;color:#14201a;border-color:#fff}
+  .ai-prompt-label{display:block;font-size:12px;font-weight:800;letter-spacing:.09em;color:#9dbcae;margin:0 0 7px}
+  .ai-prompt-label span{font-weight:600;letter-spacing:0;opacity:.8}
+  .ai-prompt-input{width:100%;border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:0 12px;font:inherit;font-size:14px;background:#fff;color:#14201a;min-height:46px;margin-bottom:14px}
   .ai-color-row .chip{width:30px;height:30px;border-radius:8px;flex:none;border:1px solid rgba(0,0,0,.25);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
   .ai-color-row b{color:#fff}
   .ai-btn{width:100%;justify-content:center;background:var(--accent);color:#fff;font-size:15.5px;padding:14px 16px}
@@ -170,7 +177,7 @@
   <header class="hero">
     <div>
       <h1>Sua casa, de <em>outra cor</em> — antes de pintar.</h1>
-      <p>Envie uma foto da fachada, escolha a cor e pinte por cima da foto. A textura, a sombra e a luz da parede original continuam aparecendo — é uma simulação pra decidir sem gastar com tinta. Se preferir, o botão <strong>Pintar com IA</strong> pinta só as paredes por você, sem encostar no portão e na rua.</p>
+      <p>Envie uma foto da fachada, escolha a cor e pinte por cima da foto. A textura, a sombra e a luz da parede original continuam aparecendo — é uma simulação pra decidir sem gastar com tinta. Se preferir, o botão <strong>Pintar com IA</strong> pinta por você o que você escolher — paredes, muro ou os dois — sem encostar no portão e na rua, a não ser que você peça no prompt.</p>
     </div>
     <div class="steps" aria-label="Como funciona">
       <div class="step" id="step1"><b>1</b> Envie a foto</div>
@@ -239,7 +246,7 @@
           <div class="ai-box">
             <div class="spinner" aria-hidden="true"></div>
             <strong>A IA está pintando sua fachada…</strong>
-            <p>Pintando só as paredes de <span id="aiOverlayColor">Azul Sereno</span> — portão, janelas, rua e plantas ficam como estão. Costuma levar de 30 segundos a 2 minutos.</p>
+            <p>Pintando <span id="aiOverlayTarget">só as paredes</span> de <span id="aiOverlayColor">Azul Sereno</span> — portão, janelas, rua e plantas ficam como estão. Costuma levar de 30 segundos a 2 minutos.</p>
             <p class="ai-timer" id="aiTimer">0s</p>
             <button class="btn btn-outline-w" id="aiCancelBtn" style="margin-top:12px">Cancelar</button>
           </div>
@@ -281,11 +288,19 @@
           <span class="ai-badge">IA</span>
           <h3>Pintar com IA</h3>
         </div>
-        <p class="sub">A IA entende a foto: pinta <strong style="color:#fff">só as paredes da fachada</strong> na cor escolhida — sem pegar o portão, as janelas, a rua e as plantas. É o jeito de não vazar tinta pra onde não deve.</p>
+        <p class="sub">A IA entende a foto: escolha o que pintar — as paredes da casa, o muro da frente ou os dois — na cor escolhida. Dá pra escrever também o que você quer que ela faça. Sem pegar o portão, as janelas, a rua e as plantas, a não ser que você peça.</p>
         <div class="ai-color-row">
           <div class="chip" id="aiChip" style="background:#8fb3d9"></div>
           <div>Cor escolhida: <b id="aiColorName">Azul Sereno · #8FB3D9</b></div>
         </div>
+        <div class="ai-target-label">O QUE PINTAR?</div>
+        <div class="ai-target-row" role="group" aria-label="O que a IA vai pintar">
+          <button type="button" class="ai-target" data-ai-target="paredes" aria-pressed="true">Paredes da casa</button>
+          <button type="button" class="ai-target" data-ai-target="muro" aria-pressed="false">Muro da frente</button>
+          <button type="button" class="ai-target" data-ai-target="ambos" aria-pressed="false">Paredes + muro</button>
+        </div>
+        <label class="ai-prompt-label" for="aiCustomPrompt">OU DESCREVA PRA IA <span>(opcional)</span></label>
+        <input type="text" id="aiCustomPrompt" class="ai-prompt-input" placeholder="Ex.: pinte o muro de verde e o portão de preto" autocomplete="off" maxlength="200">
         <button class="btn ai-btn" id="aiPaintBtn" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
           Pintar fachada com IA
@@ -367,7 +382,7 @@
         <h3>Pra acertar na simulação</h3>
         <div class="finish-row">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <div><strong style="color:var(--ink)">A IA acerta a parede sozinha:</strong> no cartão “Pintar com IA” ela pinta só as paredes e respeita portão, janelas e rua. No modo manual, o jeito mais rápido é o Balde: toque no meio da parede e ele preenche a área de tom parecido de uma vez.</div>
+          <div><strong style="color:var(--ink)">A IA acerta sozinha:</strong> no cartão “Pintar com IA” escolha pintar as paredes, o muro ou os dois — ela respeita portão, janelas e rua, a não ser que você peça diferente no prompt. No modo manual, o jeito mais rápido é o Balde: toque no meio da parede e ele preenche a área de tom parecido de uma vez.</div>
         </div>
         <div class="finish-row" style="margin-top:8px">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M18.4 5.6l-2.1 2.1"/><path d="M21 12h-3"/><path d="M18.4 18.4l-2.1-2.1"/><path d="M12 18v3"/><path d="M7.8 16.3l-2.2 2.1"/><path d="M6 12H3"/><path d="M7.8 7.7 5.6 5.6"/><circle cx="12" cy="12" r="4"/></svg>
@@ -731,6 +746,7 @@
   // ---------- Pintar com IA (Pollinations) ----------
   var BUILT_IN_KEY="sk_6r7YliDfaC7aWbUh1MncH6r4rCI2NcpJ";
   var aiKey=BUILT_IN_KEY, usingBuiltIn=true, aiBusy=false, aiAbort=null, aiTimerInt=null, aiSeconds=0;
+  var aiTarget="paredes";
   var preAiCanvas=null;
 
   function setAiStatus(msg,isErr){
@@ -768,12 +784,28 @@
   });
   $("aiKeyInput").addEventListener("keydown",function(e){ if(e.key==="Enter") $("aiConnectBtn").click(); });
 
+  document.querySelectorAll(".ai-target").forEach(function(b){
+    b.addEventListener("click",function(){
+      aiTarget=b.dataset.aiTarget;
+      document.querySelectorAll(".ai-target").forEach(function(x){ x.setAttribute("aria-pressed", x===b ? "true" : "false"); });
+    });
+  });
+
+  var AI_TARGET_TEXT={
+    paredes:{what:"only the exterior walls of the house facade", keep:"the front fence/wall (muro), gate, doors"},
+    muro:{what:"only the front fence/wall (muro) of the house", keep:"the house facade walls, gate, doors"},
+    ambos:{what:"the exterior walls of the house facade AND the front fence/wall (muro)", keep:"the gate, doors"}
+  };
   function aiPrompt(){
-    return "Repaint only the exterior walls of the house facade in this photo with the paint color "
+    var t=AI_TARGET_TEXT[aiTarget]||AI_TARGET_TEXT.paredes;
+    var p="Repaint "+t.what+" in this photo with the paint color "
       + currentName + " (hex " + currentColor.toUpperCase() + "). "
-      + "Change ONLY the color of the wall surfaces. Do not change anything else: keep the gate, doors, windows, "
+      + "Change ONLY the color of those surfaces. Do not change anything else: keep "+t.keep+", windows, "
       + "window frames, roof, tiles, floor, driveway, sidewalk, street, sky, plants, trees, cars and people exactly as they are. "
-      + "Preserve the original wall texture, shadows, sunlight, perspective, camera angle and framing. Photorealistic result.";
+      + "Preserve the original texture, shadows, sunlight, perspective, camera angle and framing. Photorealistic result.";
+    var extra=$("aiCustomPrompt").value.trim();
+    if(extra) p+=" Extra instruction from the user: "+extra;
+    return p;
   }
   function aiSetBusy(b){
     aiBusy=b;
@@ -794,8 +826,10 @@
     preAiCanvas.width=baseCanvas.width; preAiCanvas.height=baseCanvas.height;
     preAiCanvas.getContext("2d").drawImage(baseCanvas,0,0);
     var w=img.naturalWidth, h=img.naturalHeight;
-    [baseCanvas,paintCanvas,display].forEach(function(c){ c.width=w; c.height=h; });
+    [baseCanvas,paintCanvas,display,compareC].forEach(function(c){ c.width=w; c.height=h; });
     bctx.drawImage(img,0,0,w,h);
+    // o "antes" tem que ter a mesma geometria do "depois": redesenha a foto original no tamanho novo
+    cctx.drawImage(preAiCanvas,0,0,w,h);
     undoStack.length=0; redoStack.length=0; syncHistoryBtns();
     $("aiUndoBtn").classList.remove("hidden");
     render();
@@ -803,8 +837,9 @@
   $("aiUndoBtn").addEventListener("click",function(){
     if(!preAiCanvas) return;
     var w=preAiCanvas.width, h=preAiCanvas.height;
-    [baseCanvas,paintCanvas,display].forEach(function(c){ c.width=w; c.height=h; });
+    [baseCanvas,paintCanvas,display,compareC].forEach(function(c){ c.width=w; c.height=h; });
     bctx.drawImage(preAiCanvas,0,0);
+    cctx.drawImage(preAiCanvas,0,0);
     preAiCanvas=null; $("aiUndoBtn").classList.add("hidden");
     undoStack.length=0; redoStack.length=0; syncHistoryBtns();
     render(); showToast("Pintura da IA desfeita — foto anterior de volta");
@@ -828,6 +863,7 @@
     }
     aiAbort=("AbortController" in window) ? new AbortController() : null;
     aiSetBusy(true);
+    $("aiOverlayTarget").textContent={paredes:"só as paredes",muro:"só o muro",ambos:"as paredes e o muro"}[aiTarget];
     setAiStatus("Enviando a foto pro Pollinations…");
     // send the ORIGINAL photo (base), resized to max 1024px
     var w=baseCanvas.width, h=baseCanvas.height, s=Math.min(1,1024/Math.max(w,h));
