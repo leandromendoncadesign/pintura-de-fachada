@@ -300,7 +300,7 @@
           <button type="button" class="ai-target" data-ai-target="ambos" aria-pressed="false">Paredes + muro</button>
         </div>
         <label class="ai-prompt-label" for="aiCustomPrompt">OU DESCREVA PRA IA <span>(opcional)</span></label>
-        <input type="text" id="aiCustomPrompt" class="ai-prompt-input" placeholder="Ex.: pinte o muro de verde e o portão de preto" autocomplete="off" maxlength="200">
+        <input type="text" id="aiCustomPrompt" class="ai-prompt-input" placeholder="Ex.: pinte o muro de preto fosco — o que você escrever aqui vale mais que a cor escolhida" autocomplete="off" maxlength="200">
         <button class="btn ai-btn" id="aiPaintBtn" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
           Pintar fachada com IA
@@ -796,15 +796,45 @@
     muro:{what:"only the front fence/wall (muro) of the house", keep:"the house facade walls, gate, doors"},
     ambos:{what:"the exterior walls of the house facade AND the front fence/wall (muro)", keep:"the gate, doors"}
   };
+  var AI_COLOR_WORDS=[
+    ["preto fosco","matte black (hex #1A1A1A), flat matte finish with no gloss"],
+    ["preto","black (hex #1A1A1A)"],
+    ["branco","white (hex #FFFFFF)"],
+    ["grafite","graphite dark gray (hex #3C434A)"],
+    ["cinza","gray (hex #767D84)"],
+    ["verde","green"],
+    ["azul","blue"],
+    ["vermelho","red"],
+    ["amarelo","yellow"],
+    ["marrom","brown"],
+    ["bege","beige"],
+    ["rosa","pink"],
+    ["laranja","orange"],
+    ["roxo","purple"],
+    ["lilas","lilac purple"],
+    ["terracota","terracotta"]
+  ];
+  function aiExtraSentence(extra){
+    var norm=extra.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    var found=null;
+    for(var i=0;i<AI_COLOR_WORDS.length;i++){
+      if(norm.indexOf(AI_COLOR_WORDS[i][0])!==-1){ found=AI_COLOR_WORDS[i][1]; break; }
+    }
+    var s="Extra instruction from the user: "+extra;
+    if(found) s+=" — the user explicitly chose this color/finish ("+found+"): use THAT color instead of the palette color above, with the exact hex given.";
+    if(norm.indexOf("fosco")!==-1 && norm.indexOf("preto fosco")===-1) s+=" The finish must be flat matte, no gloss, no shine.";
+    return s;
+  }
   function aiPrompt(){
     var t=AI_TARGET_TEXT[aiTarget]||AI_TARGET_TEXT.paredes;
     var p="Repaint "+t.what+" in this photo with the paint color "
       + currentName + " (hex " + currentColor.toUpperCase() + "). "
+      + "Use the exact color given — match the hex precisely, do not shift its hue, do not turn it brown, beige or any other color, and do not blend it with the original wall color. "
       + "Change ONLY the color of those surfaces. Do not change anything else: keep "+t.keep+", windows, "
       + "window frames, roof, tiles, floor, driveway, sidewalk, street, sky, plants, trees, cars and people exactly as they are. "
       + "Preserve the original texture, shadows, sunlight, perspective, camera angle and framing. Photorealistic result.";
     var extra=$("aiCustomPrompt").value.trim();
-    if(extra) p+=" Extra instruction from the user: "+extra;
+    if(extra) p+=" "+aiExtraSentence(extra);
     return p;
   }
   function aiSetBusy(b){
